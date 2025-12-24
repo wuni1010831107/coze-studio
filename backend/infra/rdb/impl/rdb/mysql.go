@@ -20,6 +20,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 
 	"gorm.io/gorm"
@@ -114,6 +115,15 @@ func (m *mysqlService) CreateTable(ctx context.Context, req *rdb.CreateTableRequ
 		}
 
 		tableName = genName
+	}
+
+	if matched, _ := regexp.MatchString(`^[a-zA-Z_][a-zA-Z0-9_]*$`, tableName); !matched {
+		return nil, fmt.Errorf("invalid table name format: %s", tableName)
+	}
+	for _, name := range []string{"select", "insert", "update", "delete", "drop", "alter", "create"} {
+		if strings.Contains(strings.ToLower(tableName), name) {
+			return nil, fmt.Errorf("invalid table name format: %s", tableName)
+		}
 	}
 
 	createSQL := fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s` (\n  %s\n) %s",
